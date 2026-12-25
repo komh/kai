@@ -37,9 +37,7 @@ static HKAIMIXER m_hkm;
 
 typedef struct tagCBDATA
 {
-    BYTE           abBuf[ BUF_SIZE ];
-    int            iBufIndex;
-    int            iBufLen;
+    HKAIFIFO       hkf;
     HMMIO          hmmio;
 } CBDATA, *PCBDATA;
 
@@ -47,30 +45,16 @@ static
 ULONG APIENTRY kaiCallback ( PVOID pCBData, PVOID Buffer, ULONG BufferSize )
 {
     PCBDATA pcd = pCBData;
-    PBYTE   pbBuffer = Buffer;
     LONG    lLen;
 
-    while( BufferSize > 0 )
+    if( kaiFifoElements( pcd->hkf ) < BufferSize )
     {
-        if( pcd->iBufIndex >= pcd->iBufLen )
-        {
-            pcd->iBufLen = mmioRead( pcd->hmmio, pcd->abBuf, BUF_SIZE );
-            if( pcd->iBufLen == 0 )
-                break;
-
-            pcd->iBufIndex = 0;
-        }
-
-        lLen = pcd->iBufLen - pcd->iBufIndex;
-        if( lLen > BufferSize )
-            lLen = BufferSize;
-        memcpy( pbBuffer, &pcd->abBuf[ pcd->iBufIndex ], lLen );
-        pcd->iBufIndex += lLen;
-        pbBuffer       += lLen;
-        BufferSize     -= lLen;
+        lLen = mmioRead( pcd->hmmio, Buffer, BufferSize );
+        if( lLen > 0 )
+            kaiFifoWrite( pcd->hkf, Buffer, lLen );
     }
 
-    return pbBuffer - ( PBYTE )Buffer;
+    return kaiFifoRead( pcd->hkf, Buffer, BufferSize );
 }
 
 static int read_key( void )
@@ -88,6 +72,7 @@ static int read_key( void )
 static void playThread( void *arg )
 {
     char           *name = arg;
+    HKAIFIFO        hkf;
     HMMIO           hmmio;
     MMIOINFO        mmioInfo;
     MMAUDIOHEADER   mmAudioHeader;
@@ -108,6 +93,15 @@ static void playThread( void *arg )
         return;
     }
 
+    /* Create a fifo.
+    */
+    if( kaiFifoCreate( &hkf, BUF_SIZE, sizeof( BYTE ), KAIFIFO_EXPANDABLE ))
+    {
+        fprintf( stderr, "[%s] Not enough memory!!!\n", name );
+
+        goto exit_mmio_close;
+    }
+
     /* Get the audio file header.
      */
     mmioGetHeader( hmmio,
@@ -118,6 +112,7 @@ static void playThread( void *arg )
                    0);
 
     memset( &cd, 0, sizeof( CBDATA ));
+    cd.hkf   = hkf;
     cd.hmmio = hmmio;
 
     ksWanted.usDeviceIndex      = 0;
@@ -189,6 +184,7 @@ exit_kai_close :
 exit_mmio_close :
 
     mmioClose( hmmio, 0 );
+    kaiFifoDestroy( hkf );
 }
 
 static int play( const char *name )

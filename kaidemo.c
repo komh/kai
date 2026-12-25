@@ -26,9 +26,7 @@
 
 #define BUF_SIZE    1024
 
-static BYTE m_abBuf[ BUF_SIZE ];
-static int  m_iBufIndex = 0;
-static int  m_iBufLen = 0;
+HKAIFIFO m_hkf;
 static LONG m_lPlayedLen = 0;
 
 static HMMIO m_hmmio;
@@ -38,34 +36,22 @@ static ULONG m_ulStatus = 0;
 static
 ULONG APIENTRY kaiCallback ( PVOID pCBData, PVOID Buffer, ULONG BufferSize )
 {
-    PBYTE   pbBuffer = Buffer;
     LONG    lLen;
 
-    while( BufferSize > 0 )
+    if( kaiFifoElements( m_hkf ) < BufferSize )
     {
-        if( m_iBufIndex >= m_iBufLen )
-        {
-            m_iBufLen = mmioRead( m_hmmio, m_abBuf, BUF_SIZE );
-            if( m_iBufLen == 0 )
-                break;
+        lLen = mmioRead( m_hmmio, Buffer, BufferSize );
 
-            m_iBufIndex = 0;
-        }
-
-        lLen = m_iBufLen - m_iBufIndex;
-        if( lLen > BufferSize )
-            lLen = BufferSize;
-        memcpy( pbBuffer, &m_abBuf[ m_iBufIndex ], lLen );
-        m_iBufIndex  += lLen;
-        m_lPlayedLen += lLen;
-        pbBuffer     += lLen;
-        BufferSize   -= lLen;
+        if( lLen > 0 )
+            kaiFifoWrite( m_hkf, Buffer, lLen );
+        else
+            mmioSeek( m_hmmio, 0, SEEK_SET );
     }
 
-    if( BufferSize > 0 )
-        mmioSeek( m_hmmio, 0, SEEK_SET );
+    lLen = kaiFifoRead( m_hkf, Buffer, BufferSize );
+    m_lPlayedLen += lLen;
 
-    return pbBuffer - ( PBYTE )Buffer;
+    return lLen;
 }
 
 static int read_key( void )
@@ -156,6 +142,15 @@ int main( int argc, char *argv[])
         fprintf( stderr, "Failed to open wave file\n");
 
         return 1;
+    }
+
+    /* Create a fifo.
+    */
+    if( kaiFifoCreate( &m_hkf, BUF_SIZE, sizeof( BYTE ), KAIFIFO_EXPANDABLE ))
+    {
+        fprintf( stderr, "Not enough memory\n");
+
+        goto exit_mmio_close;
     }
 
     /* Get the audio file header.
@@ -259,6 +254,7 @@ int main( int argc, char *argv[])
 exit_mmio_close :
 
     mmioClose( m_hmmio, 0 );
+    kaiFifoDestroy( m_hkf );
 
     kaiDone();
 
