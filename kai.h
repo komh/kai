@@ -87,6 +87,14 @@ extern "C" {
 #define BPS_32  32
 #endif
 
+/**
+ * @defgroup fifoflags KAIFIFO flags
+ * @{
+ */
+#define KAIFIFO_BLOCKING       0x0001
+#define KAIFIFO_EXPANDABLE     0x0002
+/** @} */
+
 /** function pointer for a callback function */
 typedef ULONG ( APIENTRY FNKAICB )( PVOID, PVOID, ULONG );
 typedef FNKAICB *PFNKAICB;
@@ -130,6 +138,9 @@ typedef ULONG HKAIMIXER, *PHKAIMIXER;
 
 /** KAI MIXER STREAM handle */
 typedef ULONG HKAIMIXERSTREAM, *PHKAIMIXERSTREAM;
+
+/** KAI FIFO handle */
+typedef ULONG HKAIFIFO, *PHKAIFIFO;
 
 /**
  * @brief Initialize KAI
@@ -354,6 +365,119 @@ APIRET APIENTRY kaiEnableSoftMixer( BOOL fEnable, const PKAISPEC pks );
  * @return The number of installed cards
  */
 APIRET APIENTRY kaiGetCardCount( VOID );
+
+/**
+ * Create a FIFO
+ *
+ * @param[out] phkf KAIFIFO handle
+ * @param[in] ulCapacity Capacity of FIFO in elements
+ * @param[in] ulElementSize Size of element
+ * @param[in] ulFlags Flags for FIFO
+ * @return KAIE_NO_ERROR on success, or error codes
+ */
+APIRET APIENTRY kaiFifoCreate( PHKAIFIFO phkf, ULONG ulCapacity,
+                               ULONG ulElementSize, ULONG ulFlags );
+
+/**
+ * Destroy a FIFO
+ *
+ * @param hkf FIFO handle
+ * @return KAI_NO_ERROR on success, or error codes
+ */
+APIRET APIENTRY kaiFifoDestroy( HKAIFIFO hkf );
+
+/**
+ * Read from a FIFO
+ *
+ * @param hkf FIFO handle
+ * @param[out] pBuffer Buffer to read from a FIFO to
+ * @param[in] ulElements The number of elemenets to read
+ * @return The number of elements read on success
+ * @return Error code on error
+ * @remark If KAIFIFO_BLOCKING is set, kaiFifoRead() waits until reading up to
+ *         elements specified by @a elements.
+ */
+APIRET APIENTRY kaiFifoRead( HKAIFIFO hkf, PVOID pBuffer, ULONG ulElements );
+
+/**
+ * Write to a FIFO
+ *
+ * @param hkf FIFO handle
+ * @param[in] pBuffer Buffer to write to FIFO
+ * @param[in] ulElements The number of elements to write
+ * @return The number of elements written on success
+ * @return Error code on error
+ * @remark If KAIFIFO_BLOCKING is set, fifoWrite() waits until writing up to
+ *         elements specified by @a elements.
+ * @remark If KAIFIFO_EXPANDABLE is set, FIFO expands automatically if full.
+ */
+APIRET APIENTRY kaiFifoWrite( HKAIFIFO hkf, PVOID pBuffer, ULONG ulElements );
+
+/**
+ * Clear a buffer of a FIFO
+ *
+ * @param hkf FIFO handle
+ * @return KAI_NO_ERROR on success, or error codes
+ */
+APIRET APIENTRY kaiFifoClear( HKAIFIFO hkf );
+
+/**
+ * Shrink a FIFO buffer to fit elements in a FIFO
+ *
+ * @param hkf FIFO handle
+ * @return Capacity of a shrinked FIFO in elements on success
+ * @return Error code on error
+ */
+APIRET APIENTRY kaiFifoShrink( HKAIFIFO hkf );
+
+/**
+ * Get capacity of a FIFO
+ *
+ * @param[in] hkf FIFO handle
+ * @return Capacity of a FIFO in elements
+ */
+APIRET APIENTRY kaiFifoCapacity( HKAIFIFO hkf );
+
+/**
+ * Get the number of elements in a FIFO
+ *
+ * @param[in] hkf FIFO handle
+ * @return The number of elemenets in a FIFO
+ */
+APIRET APIENTRY kaiFifoElements( HKAIFIFO hkf );
+
+/**
+ * Get the size of the element
+ *
+ * @param[in] hkf FIFO handle
+ * @return Size of the element
+ */
+APIRET APIENTRY kaiFifoElementSize( HKAIFIFO hkf );
+
+/**
+ * Check if FIFO is empty
+ *
+ * @param[in] hkf FIFO handle
+ * @return Non-zero if empty, or 0
+ */
+#define kaiFifoEmpty( hkf )  ( kaiFifoElements(( hkf )) == 0 )
+
+/**
+ * Get spaces in a FIFO
+ *
+ * @param[in] hkf FIFO handle
+ * @return Spaces of a FIFO in elements
+ * @rturn Error code on error
+ */
+APIRET APIENTRY kaiFifoSpaces( HKAIFIFO hkf );
+
+/**
+ * Check if FIFO is full
+ *
+ * @param[in] hkf FIFO handle
+ * @return Non-zero if full, or 0
+ */
+#define kaiFifoFull( hkf )   ( kaiFifoSpaces(( hkf )) == 0 )
 
 #ifdef __cplusplus
 }

@@ -40,7 +40,7 @@ include kaidll.mk
 
 SRCS := kai.c kai_dart.c kai_uniaud.c speex/resample.c kai_audiobuffer.c \
         kai_instance.c kai_debug.c kai_mixer.c kai_atomic.asm kai_spinlock.c \
-        kai_server.c
+        kai_server.c kai_fifo.c
 DEPS := $(foreach s,$(SRCS),$(s:$(suffix $(s))=.d))
 OBJS := $(DEPS:.d=.o)
 

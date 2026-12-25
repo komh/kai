@@ -22,6 +22,8 @@ kai_spinlock.obj kai_spinlock.dll_obj: kai_spinlock.c kai_internal.h kai.h kai_a
  kai_spinlock.h kai_instance.h kai_debug.h
 kai_server.obj kai_server.dll_obj: kai_server.c kai_internal.h kai.h kai_atomic.h \
  kai_spinlock.h kai_instance.h kai_debug.h kai_server.h
+kai_fifo.obj kai_fifo.dll_obj: kai_fifo.c kai_internal.h kai.h kai_atomic.h kai_spinlock.h \
+ kai_instance.h kai_debug.h
 kai_atomic.obj kai_atomic.dll_obj : kai_atomic.asm \
   os2section.inc
 
