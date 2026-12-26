@@ -95,7 +95,7 @@ static void normalize( PVOID pBuffer, ULONG ulLen, PINSTANCELIST pil )
         if( inSamples < samples )
         {
             dprintf("MIXER: dropped %d sample(s) while resampling %ldHz to "
-                    "%ldHz!\n",
+                    "%ldHz!",
                     samples - inSamples,
                     pks->ulSamplingRate, pksMixer->ulSamplingRate );
         }
