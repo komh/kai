@@ -104,6 +104,7 @@ static APIRET APIENTRY dartGetCardCount( VOID );
 static APIRET APIENTRY dartOSLibGetAudioPDDName( ULONG ulDeviceIndex,
                                                  PSZ pszName, ULONG cbName );
 static APIRET APIENTRY dartCapsEx( ULONG ulDeviceIndex, PKAICAPS pkc );
+static APIRET APIENTRY dartGetLatency( HKAI hkai );
 
 static VOID freeMDM( VOID )
 {
@@ -157,6 +158,7 @@ APIRET APIENTRY _kaiDartInit( PKAIAPIS pkai, PKAICAPS pkc )
     pkai->pfnGetDefaultIndex = dartGetDefaultIndex;
     pkai->pfnGetCardCount    = dartGetCardCount;
     pkai->pfnCapsEx          = dartCapsEx;
+    pkai->pfnGetLatency      = dartGetLatency;
 
     dartCapsEx( 0, pkc );
 
@@ -1005,6 +1007,24 @@ static APIRET APIENTRY dartCapsEx( ULONG ulDeviceIndex, PKAICAPS pkc )
                               pkc->szPDDName, sizeof( pkc->szPDDName ));
 
     return KAIE_NO_ERROR;
+}
+
+static APIRET APIENTRY dartGetLatency( HKAI hkai )
+{
+    PDARTINFO pdi = ( PDARTINFO )hkai;
+    ULONG ulBytesPerSample = pdi->MixSetupParms.ulBitsPerSample >> 3;
+    APIRET rc = 0;
+
+    /* Mixer buffers latency */
+    rc += pdi->BufferParms.ulBufferSize / ulBytesPerSample
+          / pdi->MixSetupParms.ulChannels * pdi->BufferParms.ulNumBuffers
+          * 1000 / pdi->MixSetupParms.ulSamplesPerSec;
+
+    /* Dart mode buffers latency */
+    rc += pdi->ulBufferSize / ulBytesPerSample / pdi->MixSetupParms.ulChannels
+          * pdi->ulNumBuffers * 1000 / pdi->MixSetupParms.ulSamplesPerSec;
+
+    return rc;
 }
 
 /******************************************************************************/

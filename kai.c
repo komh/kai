@@ -882,6 +882,47 @@ APIRET DLLEXPORT APIENTRY kaiGetCardCount( VOID )
     return m_lCardCount;
 }
 
+APIRET DLLEXPORT APIENTRY kaiGetLatency( HKAI hkai )
+{
+    PINSTANCELIST pil;
+    APIRET rc;
+
+    if( !m_ulInitCount )
+        return KAIE_NOT_INITIALIZED;
+
+    if( !( pil = instanceVerify( hkai, IVF_PLAYABLE )))
+        return KAIE_INVALID_HANDLE;
+
+    instanceLock( pil );
+
+    if( ISSERVER( pil ))
+    {
+        /* Server instance */
+        rc = serverGetLatency( pil );
+    }
+    else if( ISSTREAM( pil ))
+    {
+        /* Mixer stream */
+        PMIXERSTREAM pms = pil->pms;
+
+        /* Back-end latency */
+        rc = m_kai.pfnGetLatency( pil->hkai );
+
+        /* Soft mixer latency */
+        rc += BYTESTOSAMPLES( pms->pksMixer->ulBufferSize, *pms->pksMixer )
+              * pil->ks.ulNumBuffers * 1000 / pms->pksMixer->ulSamplingRate;
+    }
+    else
+    {
+        /* Normal instance */
+        rc = m_kai.pfnGetLatency( hkai );
+    }
+
+    instanceUnlock( pil );
+
+    return rc;
+}
+
 PKAIAPIS _kaiGetApi( VOID )
 {
     return &m_kai;

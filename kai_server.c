@@ -702,3 +702,23 @@ APIRET _kaiServerCapsEx( ULONG ulDeviceIndex, PKAICAPS pkaic )
 
     return rc;
 }
+
+APIRET _kaiServerGetLatency( const PINSTANCELIST pil )
+{
+    HPIPE hpipe;
+    ULONG ulCmd = KAISRV_GETLATENCY;
+    ULONG ulActual;
+    ULONG rc;
+
+    if( pipeOpen( KAISRV_PIPE_CMD, &hpipe ))
+        return KAIE_NOT_OPENED;
+
+    DosWrite( hpipe, &ulCmd, sizeof( ulCmd ), &ulActual );
+    DosWrite( hpipe, &pil->hkai, sizeof( pil->hkai ), &ulActual );
+
+    DosRead( hpipe, &rc, sizeof( rc ), &ulActual );
+
+    pipeClose( hpipe );
+
+    return rc;
+}

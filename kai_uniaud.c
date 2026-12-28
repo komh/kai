@@ -181,6 +181,7 @@ static APIRET APIENTRY uniaudGetCardCount( VOID );
 static APIRET APIENTRY uniaudGetCardName( ULONG ulDeviceIndex,
                                           PSZ pszName, ULONG cbName );
 static APIRET APIENTRY uniaudCapsEx( ULONG ulDeviceIndex, PKAICAPS pkc );
+static APIRET APIENTRY uniaudGetLatency( HKAI hkai );
 
 static BOOL loadMDM( VOID )
 {
@@ -402,6 +403,7 @@ APIRET APIENTRY _kaiUniaudInit( PKAIAPIS pkai, PKAICAPS pkc )
     pkai->pfnGetDefaultIndex = uniaudGetDefaultIndex;
     pkai->pfnGetCardCount    = uniaudGetCardCount;
     pkai->pfnCapsEx          = uniaudCapsEx;
+    pkai->pfnGetLatency      = uniaudGetLatency;
 
     uniaudCapsEx( 0, pkc );
 
@@ -1037,4 +1039,38 @@ static APIRET APIENTRY uniaudCapsEx( ULONG ulDeviceIndex, PKAICAPS pkc )
                        pkc->szPDDName, sizeof( pkc->szPDDName ));
 
     return KAIE_NO_ERROR;
+}
+
+static APIRET APIENTRY uniaudGetLatency( HKAI hkai )
+{
+    PUNIAUDINFO pui = ( PUNIAUDINFO )hkai;
+    int bytes_per_sample;
+    APIRET rc = 0;
+
+    switch( pui->pcm->format )
+    {
+        case SNDRV_PCM_FORMAT_U8 :
+            bytes_per_sample = 1;
+            break;
+
+        case SNDRV_PCM_FORMAT_S32_LE :
+            bytes_per_sample = 4;
+            break;
+
+        case SNDRV_PCM_FORMAT_S16_LE :
+        default :
+            bytes_per_sample = 2;
+            break;
+    }
+
+    /* Uniaud driver buffers latency */
+    rc += pui->pcm->bufsize / bytes_per_sample / pui->pcm->channels
+          * 1 /* 1 buffer */ * 1000 / pui->pcm->rate;
+
+    /* Uniaud mode buffers latency */
+    rc += pui->ulBufferSize / bytes_per_sample / pui->pcm->channels
+          * ( pui->ulNumBuffers + 1 /* copy buffer */ ) * 1000
+          / pui->pcm->rate;
+
+    return rc;
 }

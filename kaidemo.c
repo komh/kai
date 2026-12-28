@@ -184,6 +184,7 @@ int main( int argc, char *argv[])
     printf("Number of buffers = %lu\n", ksObtained.ulNumBuffers );
     printf("Buffer size = %lu\n", ksObtained.ulBufferSize );
     printf("Silence = %02x\n", ksObtained.bSilence );
+    printf("Latency = %ldms\n", kaiGetLatency( hkai ));
 
     printf("ESC = quit, q = stop, w = play, e = pause, r = resume, +/- = volume up/down\n");
 

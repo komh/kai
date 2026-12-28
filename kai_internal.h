@@ -69,6 +69,7 @@ typedef struct tagKAIAPIS
     DECLARE_PFN( APIRET, APIENTRY, pfnGetDefaultIndex, ( VOID ));
     DECLARE_PFN( APIRET, APIENTRY, pfnGetCardCount, ( VOID ));
     DECLARE_PFN( APIRET, APIENTRY, pfnCapsEx, ( ULONG, PKAICAPS ));
+    DECLARE_PFN( APIRET, APIENTRY, pfnGetLatency, ( HKAI ));
 } KAIAPIS, *PKAIAPIS;
 
 PKAIAPIS _kaiGetApi( VOID );

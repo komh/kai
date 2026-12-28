@@ -44,6 +44,7 @@
 #define KAISRV_ENABLESOFTMIXER      18
 #define KAISRV_GETCARDCOUNT         19
 #define KAISRV_CAPSEX               20
+#define KAISRV_GETLATENCY           21
 #define KAISRV_QUIT                 99
 
 #define REINTR( expr, rc ) \
@@ -80,6 +81,7 @@ APIRET _kaiServerMixerStreamClose( const PINSTANCELIST pilMixer,
 APIRET _kaiServerEnableSoftMixer( BOOL fEnable, const PKAISPEC pks );
 APIRET _kaiServerGetCardCount( VOID );
 APIRET _kaiServerCapsEx( ULONG ulDeviceIndex, PKAICAPS pkaic );
+APIRET _kaiServerGetLatency( const PINSTANCELIST pil );
 
 #define pipeTimedOpen   _kaiPipeTimedOpen
 #define pipeOpen        _kaiPipeOpen
@@ -106,5 +108,6 @@ APIRET _kaiServerCapsEx( ULONG ulDeviceIndex, PKAICAPS pkaic );
 #define serverEnableSoftMixer   _kaiServerEnableSoftMixer
 #define serverGetCardCount      _kaiServerGetCardCount
 #define serverCapsEx            _kaiServerCapsEx
+#define serverGetLatency        _kaiServerGetLatency
 
 #endif

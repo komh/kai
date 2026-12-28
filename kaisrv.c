@@ -385,6 +385,19 @@ static void kaisrvCapsEx( HPIPE hpipe )
     DosWrite( hpipe, &caps, sizeof( caps ), &ulActual );
 }
 
+static void kaisrvGetLatency( HPIPE hpipe )
+{
+    HKAI hkai;
+    ULONG ulActual;
+    ULONG rc;
+
+    DosRead( hpipe, &hkai, sizeof( hkai ), &ulActual );
+
+    rc = kaiGetLatency( hkai );
+
+    DosWrite( hpipe, &rc, sizeof( rc ), &ulActual );
+}
+
 int main( int argc, char *argv[])
 {
     HPIPE hpipe;
@@ -530,6 +543,10 @@ int main( int argc, char *argv[])
 
             case KAISRV_CAPSEX:
                 kaisrvCapsEx( hpipe );
+                break;
+
+            case KAISRV_GETLATENCY:
+                kaisrvGetLatency( hpipe );
                 break;
 
             case KAISRV_QUIT:

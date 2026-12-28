@@ -367,6 +367,13 @@ APIRET APIENTRY kaiEnableSoftMixer( BOOL fEnable, const PKAISPEC pks );
 APIRET APIENTRY kaiGetCardCount( VOID );
 
 /**
+ * @brief Get the latency of a instance
+ * @param[in] hkai KAI instance
+ * @return The latency of the instance in milli-seconds
+ */
+APIRET APIENTRY kaiGetLatency( HKAI hkai );
+
+/**
  * Create a FIFO
  *
  * @param[out] phkf KAIFIFO handle
