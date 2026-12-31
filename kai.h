@@ -486,6 +486,14 @@ APIRET APIENTRY kaiFifoSpaces( HKAIFIFO hkf );
  */
 #define kaiFifoFull( hkf )   ( kaiFifoSpaces(( hkf )) == 0 )
 
+/**
+ * Check if rc is error code
+ *
+ * @param[in] rc Error code returned by kai functions
+ * @return Non-zero if error code, or 0
+ */
+#define kaiIsError( rc ) (( LONG )( rc ) < 0 )
+
 #ifdef __cplusplus
 }
 #endif
