@@ -6,6 +6,20 @@
         Long Description: K Audio Interface v@VER@.
                           DART/UNIAUD implementation library.
 
+v2.3.0:
+    * Built with gcc v15.3.0
+    * Added KAI_MIXERSAMPLES to override samples of a default soft mixer
+      - default is 2048 samples
+      - Use KAI_MIXERSAMPLES#, # is a device index, for device-specific
+        samples
+    * Added to synchronize volume with the master volume when opening a device
+      in UNIAUD mode
+    * Added kaiFifo*(), kaiGetLatency(), and kaiIsError() API
+    * Improved stability
+    * Fixed initial buffer underrun
+    * Fixed dead-lock when calling kaiGetVolume() with MCI_STATUS_AUDIO_LEFT or
+      MCI_STATUS_AUDIO_RIGHT
+
 v2.2.1:
     * Built with gcc v9.2.0(rpm)
     * Fixed dart: `DART error(xxxx):Multiple defined.' error at startup
@@ -136,7 +150,7 @@ v1.0.1:
            for placement: /pub/os2/dev/libraries/multimedia
 
                Your name: KO Myung-Hun
-           Email address: komh@chollian.net
+           Email address: komh78@gmail.com
     Program contact name: (same)
    Program contact email: (same)
              Program URL: https://github.com/komh/kai
@@ -146,7 +160,7 @@ v1.0.1:
     included in listings? yes
 
 Operating System/Version:
- Additional requirements: LIBCn v0.1.12
+ Additional requirements: LIBCn v0.1.15
 
                 Replaces: (none)
 

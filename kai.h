@@ -38,7 +38,7 @@ extern "C" {
 #endif
 
 /** KAI version macro */
-#define KAI_VERSION     "2.2.1"
+#define KAI_VERSION     "2.3.0"
 
 /**
  * @defgroup kaimodes KAI modes
