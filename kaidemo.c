@@ -41,10 +41,9 @@ ULONG APIENTRY kaiCallback ( PVOID pCBData, PVOID Buffer, ULONG BufferSize )
     if( kaiFifoElements( m_hkf ) < BufferSize )
     {
         lLen = mmioRead( m_hmmio, Buffer, BufferSize );
+        kaiFifoWrite( m_hkf, Buffer, lLen );
 
-        if( lLen > 0 )
-            kaiFifoWrite( m_hkf, Buffer, lLen );
-        else
+        if( lLen < BufferSize )
             mmioSeek( m_hmmio, 0, SEEK_SET );
     }
 
