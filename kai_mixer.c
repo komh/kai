@@ -83,14 +83,18 @@ static void normalize( PVOID pBuffer, ULONG ulLen, PINSTANCELIST pil )
         /* resampling */
         spx_uint32_t inSamples = samples;
         spx_uint32_t outSamples =
-            BYTESTOSAMPLES( pms->bufRes.ulSize, *pksMixer );
+            samples * ( pksMixer->ulSamplingRate + pks->ulSamplingRate - 1 ) /
+            pks->ulSamplingRate;
+
+        ULONG ulResBufSize = SAMPLESTOBYTES( outSamples, *pksMixer );
+        PVOID pResBuf = alloca( ulResBufSize );
 
         speex_resampler_set_rate( pms->srs,
             pks->ulSamplingRate, pksMixer->ulSamplingRate );
 
         speex_resampler_process_interleaved_int( pms->srs,
             ( spx_int16_t * )pBuffer, &inSamples,
-            ( spx_int16_t * )pms->bufRes.pch, &outSamples );
+            ( spx_int16_t * )pResBuf, &outSamples );
 
         if( inSamples < samples )
         {
@@ -101,15 +105,15 @@ static void normalize( PVOID pBuffer, ULONG ulLen, PINSTANCELIST pil )
         }
 
         ulLen = SAMPLESTOBYTES( outSamples, *pksMixer );
+        kaiFifoWrite( pms->hkfRes, pResBuf,
+                      ulLen / kaiFifoElementSize( pms->hkfRes ));
     }
     else
     {
         /* straight copy */
-        memcpy( pms->bufRes.pch, pBuffer, ulLen );
+        kaiFifoWrite( pms->hkfRes, pBuffer,
+                      ulLen / kaiFifoElementSize( pms->hkfRes ));
     }
-
-    pms->bufRes.ulLen = ulLen;
-    pms->bufRes.ulPos = 0;
 }
 
 static void streamFillThread( void *arg )
@@ -123,46 +127,29 @@ static void streamFillThread( void *arg )
     ULONG ulCbBufSize = pks->ulBufferSize;
     ULONG ulCbBufLen;
     PCH pchCbBuf = alloca( ulCbBufSize );
+    ULONG ulElmSize = kaiFifoElementSize( pms->hkfRes );
     BOOL fMoreData = TRUE;
 
-    while( fMoreData || pms->bufRes.ulLen > 0 )
+    while( fMoreData || !kaiFifoEmpty( pms->hkfRes ))
     {
         bufWriteLock( pms->pbuf, ( PVOID * )&pchBuf, &ulBufSize );
 
         if( !pms->fFilling )
             break;
 
-        ulBufLen = 0;
-
-        do
+        while( fMoreData &&
+               ulBufSize > kaiFifoElements( pms->hkfRes ) * ulElmSize )
         {
-            if( pms->bufRes.ulLen == 0 )
-            {
-                if( !fMoreData )
-                    break;
+            ulCbBufLen = pil->pfnUserCb( pil->pUserData,
+                                         pchCbBuf, ulCbBufSize );
 
-                ulCbBufLen = pil->pfnUserCb( pil->pUserData,
-                                             pchCbBuf, ulCbBufSize );
+            if( ulCbBufLen < ulCbBufSize )
+                fMoreData = FALSE;
 
-                if( ulCbBufLen < ulCbBufSize )
-                    fMoreData = FALSE;
+            normalize( pchCbBuf, ulCbBufLen, pil );
+        }
 
-                normalize( pchCbBuf, ulCbBufLen, pil );
-            }
-
-            ulCbBufLen = pms->bufRes.ulLen < ulBufSize ?
-                         pms->bufRes.ulLen : ulBufSize;
-
-            memcpy( pchBuf + ulBufLen, pms->bufRes.pch + pms->bufRes.ulPos,
-                    ulCbBufLen );
-
-            ulBufLen += ulCbBufLen;
-            ulBufSize -= ulCbBufLen;
-
-            pms->bufRes.ulLen -= ulCbBufLen;
-            pms->bufRes.ulPos += ulCbBufLen;
-        } while( ulBufSize > 0 );
-
+        ulBufLen = kaiFifoRead( pms->hkfRes, pchBuf, ulBufSize ) * ulElmSize;
         bufWriteUnlock( pms->pbuf, ulBufLen );
     }
 }

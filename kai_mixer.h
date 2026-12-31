@@ -22,19 +22,12 @@
 
 #include "speex/speex_resampler.h"
 
+#include "kai.h"
 #include "kai_audiobuffer.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-typedef struct tagBUFFER
-{
-    PCHAR pch;
-    ULONG ulSize;
-    ULONG ulLen;
-    ULONG ulPos;
-} BUFFER, *PBUFFER;
 
 typedef struct tagMIXERSTREAM
 {
@@ -49,7 +42,7 @@ typedef struct tagMIXERSTREAM
 
     TID tid;
     PKAISPEC pksMixer;
-    BUFFER bufRes;
+    HKAIFIFO hkfRes;
     PKAIAUDIOBUFFER pbuf;
 
     BOOL fFilling;

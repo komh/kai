@@ -33,18 +33,17 @@ PINSTANCELIST _kaiInstanceNew( BOOL fStream, PKAISPEC pksMixer, PKAISPEC pks )
 
     if( fStream )
     {
-        ULONG ulBufSize = pksMixer->ulBufferSize * pksMixer->ulSamplingRate /
-                          pks->ulSamplingRate;
         PMIXERSTREAM pms;
-
-        if( pksMixer->ulSamplingRate % pks->ulSamplingRate )
-            ulBufSize += pksMixer->ulBufferSize;
 
         pms = pilNew->pms = calloc( 1, sizeof( MIXERSTREAM ));
         if( pms )
-            pms->bufRes.pch = malloc( ulBufSize );
+            kaiFifoCreate( &pms->hkfRes,
+                           pksMixer->ulBufferSize *
+                           ( pksMixer->ulSamplingRate +
+                             pks->ulSamplingRate - 1 ) / pks->ulSamplingRate,
+                           sizeof( BYTE ), KAIFIFO_EXPANDABLE );
 
-        if( !pms || !pms->bufRes.pch )
+        if( !pms || !pms->hkfRes )
         {
             instanceFree( pilNew );
 
@@ -52,7 +51,6 @@ PINSTANCELIST _kaiInstanceNew( BOOL fStream, PKAISPEC pksMixer, PKAISPEC pks )
         }
 
         pms->pksMixer = pksMixer;
-        pms->bufRes.ulSize = ulBufSize;
     }
 
     pilNew->lLeftVol    = 100;
@@ -80,7 +78,7 @@ VOID _kaiInstanceFree( PINSTANCELIST pil )
             if( pms->srs )
                 speex_resampler_destroy( pms->srs );
 
-            free( pms->bufRes.pch );
+            kaiFifoDestroy( pms->hkfRes );
             free( pms );
         }
 
