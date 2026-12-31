@@ -20,7 +20,8 @@ RM = rm -f
 
 STATIC_OBJECTS = kai.obj kai_dart.obj kai_uniaud.obj kai_audiobuffer.obj &
                  kai_instance.obj speex/resample.obj kai_debug.obj &
-                 kai_mixer.obj kai_atomic.obj kai_spinlock.obj kai_server.obj
+                 kai_mixer.obj kai_atomic.obj kai_spinlock.obj kai_server.obj &
+                 kai_fifo.obj
 DLL_OBJECTS = $(STATIC_OBJECTS:.obj=.dll_obj)
 
 .asm.obj: .AUTODEPEND

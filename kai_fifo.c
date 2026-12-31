@@ -129,7 +129,8 @@ static ULONG fifoReadInternal( PFIFO pFifo, PVOID pBuffer, ULONG ulElements )
         ulElements = pFifo->ulCapacity - pFifo->ulReadPos;
     }
 
-    memcpy( buf, pFifo->pBuffer + pFifo->ulReadPos * pFifo->ulElementSize,
+    memcpy( buf,
+            ( char * )pFifo->pBuffer + pFifo->ulReadPos * pFifo->ulElementSize,
             ulElements * pFifo->ulElementSize );
 
     if( ulRemElements > 0 )
@@ -211,8 +212,8 @@ static ULONG fifoWriteInternal( PFIFO pFifo, PVOID pBuffer, ULONG ulElements )
         ulElements = pFifo->ulCapacity - pFifo->ulWritePos;
     }
 
-    memcpy( pFifo->pBuffer + pFifo->ulWritePos * pFifo->ulElementSize, buf,
-            ulElements * pFifo->ulElementSize );
+    memcpy(( char * )pFifo->pBuffer + pFifo->ulWritePos * pFifo->ulElementSize,
+           buf, ulElements * pFifo->ulElementSize );
 
     if( ulRemElements > 0 )
         memcpy( pFifo->pBuffer, buf + ulElements * pFifo->ulElementSize,
